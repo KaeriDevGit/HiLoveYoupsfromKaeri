@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Проверка безопасности</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #0d1117;
+            color: #e6edf3;
+            font-family: Arial, sans-serif;
+        }
+
+        .card {
+            width: min(430px, 90%);
+            padding: 35px;
+            text-align: center;
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 18px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 {
+            font-size: 25px;
+            margin-bottom: 12px;
+        }
+
+        p {
+            color: #9da7b3;
+            line-height: 1.5;
+        }
+
+        .loader {
+            height: 14px;
+            margin: 28px 0 12px;
+            overflow: hidden;
+            background: #30363d;
+            border-radius: 20px;
+        }
+
+        .progress {
+            width: 0;
+            height: 100%;
+            background: #2f81f7;
+            border-radius: 20px;
+            transition: width 0.3s;
+        }
+
+        .percent {
+            font-size: 14px;
+            color: #8b949e;
+        }
+
+        .result {
+            display: none;
+        }
+
+        .result h1 {
+            color: #ff7b72;
+        }
+
+        .emoji {
+            font-size: 55px;
+            margin-bottom: 10px;
+        }
+
+        .small {
+            margin-top: 25px;
+            font-size: 12px;
+            color: #6e7681;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <div id="checking">
+            <h1>Проверка безопасности ссылки</h1>
+            <p id="status">Анализируем источник страницы…</p>
+
+            <div class="loader">
+                <div class="progress" id="progress"></div>
+            </div>
+
+            <div class="percent" id="percent">0%</div>
+        </div>
+
+        <div class="result" id="result">
+            <div class="emoji">🤡</div>
+
+            <h1>Поздравляем!</h1>
+
+            <p>
+                Вы успешно открыли подозрительную ссылку.
+            </p>
+
+            <p>
+                Уровень цифровой осторожности:
+                <strong>3%</strong>
+            </p>
+
+            <p>
+                Передача всех ваших секретов Каэри завершена.
+            </p>
+
+            <div class="small">
+                Ладно, ничего не передавалось. Но ссылку ты всё-таки открыл.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const progress = document.getElementById("progress");
+        const percent = document.getElementById("percent");
+        const status = document.getElementById("status");
+
+        const messages = [
+            "Анализируем источник страницы…",
+            "Проверяем сертификат безопасности…",
+            "Ищем вредоносный код…",
+            "Сканируем историю подозрительности…",
+            "Передаём данные владельцу ссылки…"
+        ];
+
+        let value = 0;
+
+        const interval = setInterval(() => {
+            value += Math.floor(Math.random() * 9) + 2;
+
+            if (value >= 100) {
+                value = 100;
+                clearInterval(interval);
+
+                setTimeout(() => {
+                    document.getElementById("checking").style.display = "none";
+                    document.getElementById("result").style.display = "block";
+                    document.title = "Попался";
+                }, 700);
+            }
+
+            progress.style.width = value + "%";
+            percent.textContent = value + "%";
+
+            const messageIndex = Math.min(
+                Math.floor(value / 22),
+                messages.length - 1
+            );
+
+            status.textContent = messages[messageIndex];
+        }, 250);
+    </script>
+</body>
+</html>
