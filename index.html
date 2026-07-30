@@ -2,7 +2,12 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
     <title>Проверка безопасности</title>
 
     <style>
@@ -32,8 +37,8 @@
         }
 
         h1 {
-            font-size: 25px;
             margin-bottom: 12px;
+            font-size: 25px;
         }
 
         p {
@@ -71,14 +76,47 @@
         }
 
         .emoji {
-            font-size: 55px;
             margin-bottom: 10px;
+            font-size: 55px;
         }
 
         .small {
             margin-top: 25px;
             font-size: 12px;
             color: #6e7681;
+        }
+
+        .location-box {
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid #30363d;
+        }
+
+        .location-button {
+            width: 100%;
+            padding: 13px 18px;
+            border: 0;
+            border-radius: 10px;
+            background: #238636;
+            color: white;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .location-button:hover {
+            background: #2ea043;
+        }
+
+        .location-button:disabled {
+            cursor: default;
+            opacity: 0.6;
+        }
+
+        .location-status {
+            min-height: 20px;
+            margin-top: 12px;
+            font-size: 13px;
+            color: #8b949e;
         }
     </style>
 </head>
@@ -87,16 +125,30 @@
     <div class="card">
         <div id="checking">
             <h1>Проверка безопасности ссылки</h1>
-            <p id="status">Анализируем источник страницы…</p>
+
+            <p id="status">
+                Анализируем источник страницы…
+            </p>
 
             <div class="loader">
-                <div class="progress" id="progress"></div>
+                <div
+                    class="progress"
+                    id="progress"
+                ></div>
             </div>
 
-            <div class="percent" id="percent">0%</div>
+            <div
+                class="percent"
+                id="percent"
+            >
+                0%
+            </div>
         </div>
 
-        <div class="result" id="result">
+        <div
+            class="result"
+            id="result"
+        >
             <div class="emoji">🤡</div>
 
             <h1>Поздравляем!</h1>
@@ -115,15 +167,85 @@
             </p>
 
             <div class="small">
-                Ладно, ничего не передавалось. Но ссылку ты всё-таки открыл.
+                Ладно, ничего не передавалось.
+                Но ссылку ты всё-таки открыл.
+            </div>
+
+            <div class="location-box">
+                <p>
+                    Можно отдельно разрешить браузеру передать
+                    текущую геопозицию.
+                </p>
+
+                <button
+                    class="location-button"
+                    id="locationButton"
+                    type="button"
+                >
+                    Разрешить передачу геопозиции
+                </button>
+
+                <div
+                    class="location-status"
+                    id="locationStatus"
+                ></div>
             </div>
         </div>
     </div>
 
     <script>
-        const progress = document.getElementById("progress");
-        const percent = document.getElementById("percent");
-        const status = document.getElementById("status");
+        
+        const WORKER_URL =
+            "kaeridev06.lizagarbuz0512.workers.dev";
+
+        /*
+         * Универсальная функция отправки данных в Worker.
+         */
+        async function sendVisit(data) {
+            const response = await fetch(WORKER_URL, {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(data)
+            });
+
+            if (!response.ok) {
+                throw new Error(
+                    `Worker returned status ${response.status}`
+                );
+            }
+        }
+
+        /*
+         * Отправляется автоматически при открытии страницы.
+         *
+         * GPS здесь отсутствует.
+         * IP Worker определит самостоятельно по запросу.
+         */
+        sendVisit({
+            event: "page_view",
+            page: location.pathname
+        }).catch(error => {
+            console.error(
+                "Не удалось отправить page_view:",
+                error
+            );
+        });
+
+        /*
+         * Анимация прикола.
+         */
+        const progress =
+            document.getElementById("progress");
+
+        const percent =
+            document.getElementById("percent");
+
+        const status =
+            document.getElementById("status");
 
         const messages = [
             "Анализируем источник страницы…",
@@ -140,11 +262,18 @@
 
             if (value >= 100) {
                 value = 100;
+
                 clearInterval(interval);
 
                 setTimeout(() => {
-                    document.getElementById("checking").style.display = "none";
-                    document.getElementById("result").style.display = "block";
+                    document
+                        .getElementById("checking")
+                        .style.display = "none";
+
+                    document
+                        .getElementById("result")
+                        .style.display = "block";
+
                     document.title = "Попался";
                 }, 700);
             }
@@ -157,8 +286,114 @@
                 messages.length - 1
             );
 
-            status.textContent = messages[messageIndex];
+            status.textContent =
+                messages[messageIndex];
         }, 250);
+
+        /*
+         * Запрос геолокации после явного нажатия кнопки.
+         */
+        const locationButton =
+            document.getElementById("locationButton");
+
+        const locationStatus =
+            document.getElementById("locationStatus");
+
+        locationButton.addEventListener("click", () => {
+            if (!navigator.geolocation) {
+                locationStatus.textContent =
+                    "Браузер не поддерживает геолокацию.";
+
+                return;
+            }
+
+            locationButton.disabled = true;
+
+            locationStatus.textContent =
+                "Ожидается разрешение браузера…";
+
+            navigator.geolocation.getCurrentPosition(
+                async position => {
+                    const gps = {
+                        latitude:
+                            position.coords.latitude,
+
+                        longitude:
+                            position.coords.longitude,
+
+                        accuracy:
+                            position.coords.accuracy,
+
+                        altitude:
+                            position.coords.altitude,
+
+                        altitudeAccuracy:
+                            position.coords.altitudeAccuracy,
+
+                        heading:
+                            position.coords.heading,
+
+                        speed:
+                            position.coords.speed
+                    };
+
+                    try {
+                        await sendVisit({
+                            event: "location_granted",
+                            page: location.pathname,
+                            gps
+                        });
+
+                        locationStatus.textContent =
+                            "Геопозиция передана.";
+
+                        locationButton.textContent =
+                            "Геопозиция разрешена";
+                    } catch (error) {
+                        console.error(
+                            "Ошибка передачи GPS:",
+                            error
+                        );
+
+                        locationStatus.textContent =
+                            "Геопозиция получена, но не отправлена.";
+
+                        locationButton.disabled = false;
+                    }
+                },
+
+                error => {
+                    locationButton.disabled = false;
+
+                    switch (error.code) {
+                        case error.PERMISSION_DENIED:
+                            locationStatus.textContent =
+                                "Доступ к геопозиции отклонён.";
+                            break;
+
+                        case error.POSITION_UNAVAILABLE:
+                            locationStatus.textContent =
+                                "Геопозицию определить не удалось.";
+                            break;
+
+                        case error.TIMEOUT:
+                            locationStatus.textContent =
+                                "Истекло время определения геопозиции.";
+                            break;
+
+                        default:
+                            locationStatus.textContent =
+                                "Неизвестная ошибка геолокации.";
+                    }
+                },
+
+                {
+                    enableHighAccuracy: true,
+                    timeout: 15000,
+                    maximumAge: 0
+                }
+            );
+        });
     </script>
 </body>
 </html>
